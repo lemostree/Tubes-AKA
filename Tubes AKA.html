@@ -1,0 +1,1315 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>FPB / GCD — Algoritma Euclidean</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=JetBrains+Mono:wght@400;500;600&display=swap" rel="stylesheet">
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+  <script>
+    tailwind.config = {
+      theme: {
+        extend: {
+          fontFamily: {
+            sans: ['Inter', '-apple-system', 'BlinkMacSystemFont', 'sans-serif'],
+            mono: ['JetBrains Mono', 'ui-monospace', 'monospace']
+          },
+          colors: {
+            bg: '#F6F2EA',       /* Warm calm linen / oat */
+            surface: '#FCF9F4',  /* Soft warm ivory card */
+            subtle: '#EFE9DE',   /* Warm sand */
+            tint: '#F4ECE1',     /* Soft clay tint */
+            border: '#E3DACB',   /* Delicate warm stone border */
+            ink: '#2C2520',      /* Deep warm espresso */
+            muted: '#7A6F66',    /* Calm driftwood taupe */
+            clay: '#B5694D',     /* Warm calm terracotta */
+            clayDark: '#9D573D',
+            sage: '#4F6F5E',     /* Calm eucalyptus sage */
+            sageSoft: '#E4ECE7'
+          }
+        }
+      }
+    };
+  </script>
+  <style>
+    body {
+      background-color: #F6F2EA;
+      color: #2C2520;
+      font-family: 'Inter', -apple-system, BlinkMacSystemFont, sans-serif;
+      -webkit-font-smoothing: antialiased;
+      margin: 0;
+    }
+    .tabular { font-variant-numeric: tabular-nums; }
+    .chip-active {
+      background-color: #B5694D !important;
+      color: #FCF9F4 !important;
+      border-color: #B5694D !important;
+    }
+    .drop-active {
+      border-color: #B5694D !important;
+      background-color: #EFE9DE !important;
+    }
+    details > summary { list-style: none; }
+    details > summary::-webkit-details-marker { display: none; }
+
+    @keyframes softPulse {
+      0%, 100% { opacity: 1; transform: scale(1); }
+      50% { opacity: 0.45; transform: scale(0.88); }
+    }
+    .pulse-live {
+      animation: softPulse 1.2s ease-in-out infinite;
+    }
+    @keyframes fadeSlideIn {
+      from { opacity: 0; transform: translateY(4px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+    .row-enter {
+      animation: fadeSlideIn 0.22s ease-out forwards;
+    }
+
+    /* Offline fallback */
+    .hidden { display: none; }
+    table { border-collapse: collapse; width: 100%; }
+  </style>
+</head>
+<body class="min-h-screen selection:bg-clay/20 selection:text-ink">
+
+  <!-- Warm Minimal Toast -->
+  <div id="toast" class="fixed bottom-5 right-5 z-50 hidden items-center gap-2 rounded-full bg-ink px-4 py-2 text-xs font-medium text-surface shadow-md">
+    <span class="inline-block h-1.5 w-1.5 rounded-full bg-clay"></span>
+    <span id="toastMsg">Siap</span>
+  </div>
+
+  <div class="mx-auto max-w-4xl px-5 py-10 sm:py-14">
+
+    <!-- Minimal Warm Header -->
+    <header class="mb-9">
+      <div class="inline-flex items-center gap-2 rounded-full border border-border bg-surface px-3 py-1 font-mono text-[11px] text-muted mb-3">
+        <span class="h-1.5 w-1.5 rounded-full bg-clay"></span>
+        <span>Algoritma Euclidean • O(log(min(a,b))) • Iteratif vs Rekursif</span>
+      </div>
+      <h1 class="text-2xl font-semibold tracking-tight text-ink sm:text-3xl">
+        Ukuran Kelompok Belajar Seragam Terbesar (FPB)
+      </h1>
+      
+    </header>
+
+    <main class="space-y-7">
+
+      <!-- CARD 1: INPUT DATA & REAL-TIME EUCLIDEAN STEPPER -->
+      <section class="rounded-2xl border border-border bg-surface p-6 sm:p-7 shadow-[0_2px_12px_rgba(44,37,32,0.03)]">
+        <div class="flex flex-col justify-between gap-3 sm:flex-row sm:items-center">
+          <div>
+            <h2 class="text-sm font-semibold text-ink">1. Data Mahasiswa per Kelas</h2>
+            <p id="dataSourceStatus" class="text-xs text-muted mt-0.5">
+              Sumber aktif: Dataset Bawaan Kaggle (1.000 mahasiswa)
+            </p>
+          </div>
+
+          <!-- Input Mode Switcher -->
+          <div class="inline-flex rounded-xl bg-subtle p-1 border border-border self-start sm:self-auto">
+            <button type="button" data-tab="csv" class="tab-btn rounded-lg bg-surface px-3 py-1.5 text-xs font-medium text-ink shadow-sm transition">
+              Dataset / CSV
+            </button>
+            <button type="button" data-tab="manual" class="tab-btn rounded-lg px-3 py-1.5 text-xs font-medium text-muted transition hover:text-ink">
+              Ketik Manual
+            </button>
+          </div>
+        </div>
+
+        <!-- TAB A: CSV / DATASET KAGGLE -->
+        <div id="panelCsv" class="mt-5 space-y-4">
+          <label id="dropZone" for="csvInput" class="flex cursor-pointer flex-col items-center justify-between gap-2 rounded-xl border border-dashed border-border bg-bg/70 px-4 py-3.5 text-xs transition hover:border-clay sm:flex-row">
+            <div class="text-center sm:text-left">
+              <span class="font-medium text-ink">Masukkan file CSV</span>
+              <span class="text-muted"> — tarik <span class="font-mono text-ink">StudentsPerformance.csv</span> (atau CSV rekap kelas) ke sini, atau klik pilih file.</span>
+            </div>
+            <span class="shrink-0 rounded-lg border border-border bg-surface px-3 py-1.5 font-medium text-ink transition hover:border-clay">
+              Pilih File .CSV
+            </span>
+            <input id="csvInput" type="file" accept=".csv,.txt" class="hidden">
+          </label>
+
+          <div id="kaggleGroupingBox" class="space-y-3">
+            <div class="flex flex-col gap-2 sm:flex-row sm:items-center sm:justify-between">
+              <label for="columnSelect" class="text-xs text-muted">Kelompokkan kelas berdasarkan kolom:</label>
+              <select id="columnSelect" class="rounded-lg border border-border bg-surface px-3 py-1.5 text-xs font-medium text-ink focus:border-clay focus:outline-none">
+                <option value="race/ethnicity" selected>Grup Kelas (Group A – E)</option>
+                <option value="lunch">Kategori Lunch (Standard vs Free/Reduced)</option>
+                <option value="gender">Gender (Female vs Male)</option>
+                <option value="test preparation course">Persiapan Ujian (None vs Completed)</option>
+                <option value="parental level of education">Pendidikan Orang Tua (6 Kelas)</option>
+              </select>
+            </div>
+
+            <div>
+              <div class="text-[11px] text-muted mb-2">Klik kelas yang ingin dihitung FPB-nya (minimal 2 kelas):</div>
+              <div id="chipsContainer" class="flex flex-wrap gap-2"></div>
+            </div>
+          </div>
+
+          <details id="csvPreviewDetails" class="group text-xs">
+            <summary class="cursor-pointer text-muted hover:text-ink select-none inline-flex items-center gap-1">
+              <span>Lihat pratinjau data yang dimuat</span>
+              <span class="transition group-open:rotate-180">▾</span>
+            </summary>
+            <div class="mt-2.5 overflow-x-auto rounded-xl border border-border bg-bg/50">
+              <table class="min-w-full text-left text-xs">
+                <thead id="previewHead" class="bg-subtle/70 text-[11px] text-muted"></thead>
+                <tbody id="previewBody" class="divide-y divide-border font-mono text-[11px]"></tbody>
+              </table>
+            </div>
+          </details>
+        </div>
+
+        <!-- TAB B: MANUAL INPUT -->
+        <div id="panelManual" class="mt-5 hidden space-y-3">
+          <div class="flex flex-col gap-2.5 sm:flex-row">
+            <input id="manualCountsInput" type="text" value="190, 140" placeholder="Ketik jumlah mahasiswa per kelas, misal: 190, 140 atau 36, 104, 180" class="flex-1 rounded-xl border border-border bg-bg/60 px-3.5 py-2 font-mono text-sm text-ink focus:border-clay focus:bg-surface focus:outline-none">
+            <button id="btnCalcManual" type="button" class="rounded-xl bg-clay px-5 py-2 text-xs font-medium text-surface transition hover:bg-clayDark">
+              Proses FPB
+            </button>
+          </div>
+          <div class="flex flex-wrap items-center gap-2 text-[11px] text-muted">
+            <span>Contoh cepat:</span>
+            <button type="button" data-vals="190, 140" class="quick-val underline hover:text-clay">Grup B &amp; E (190, 140)</button>
+            <span>·</span>
+            <button type="button" data-vals="645, 355" class="quick-val underline hover:text-clay">Lunch (645, 355)</button>
+            <span>·</span>
+            <button type="button" data-vals="118, 59" class="quick-val underline hover:text-clay">Best Case (118, 59)</button>
+            <span>·</span>
+            <button type="button" data-vals="1134903170, 701408733" class="quick-val underline hover:text-clay">Worst Case Fibonacci</button>
+          </div>
+        </div>
+
+        <!-- LIVE REAL-TIME EUCLIDEAN STEP VISUALIZER -->
+        <div class="mt-6 rounded-xl border border-border bg-bg/75 p-4">
+          <div class="flex flex-wrap items-center justify-between gap-2 mb-2.5">
+            <div class="flex items-center gap-2">
+              <span id="simDot" class="inline-block h-2 w-2 rounded-full bg-sage"></span>
+              <span id="simStatusLabel" class="text-xs font-medium text-ink">Proses Euclidean Selesai</span>
+              <span class="font-mono text-[11px] text-muted">(<span id="activeInputSummary">190, 140</span>)</span>
+            </div>
+            <button id="btnReplaySim" type="button" class="inline-flex items-center gap-1 rounded-lg border border-border bg-surface px-2.5 py-1 text-[11px] font-medium text-ink transition hover:border-clay hover:text-clay">
+              <span>▶ Putar Proses Real-Time</span>
+            </button>
+          </div>
+
+          <!-- Progress Track for Single Simulation -->
+          <div class="h-1.5 w-full overflow-hidden rounded-full bg-subtle mb-3">
+            <div id="simProgressBar" class="h-full rounded-full bg-clay transition-all duration-200" style="width: 100%"></div>
+          </div>
+
+          <!-- Live Step Stream Feed -->
+          <div id="traceList" class="font-mono text-xs text-ink space-y-1.5 max-h-40 overflow-y-auto pr-1"></div>
+        </div>
+
+        <!-- CLEAN RESULT STRIP -->
+        <div class="mt-4 grid grid-cols-1 divide-y divide-border rounded-xl border border-border bg-surface sm:grid-cols-3 sm:divide-x sm:divide-y-0">
+          <div class="p-4">
+            <div class="text-[11px] text-muted">Ukuran Kelompok Seragam (FPB)</div>
+            <div class="mt-1 flex items-baseline gap-1.5">
+              <span id="resGcd" class="font-mono text-2xl font-semibold text-clay tabular">10</span>
+              <span class="text-xs text-muted">mahasiswa / kelompok</span>
+            </div>
+          </div>
+          <div class="p-4">
+            <div class="text-[11px] text-muted">Total Kelompok Terbentuk</div>
+            <div class="mt-1 flex items-baseline gap-1.5">
+              <span id="resGroups" class="font-mono text-2xl font-semibold text-ink tabular">33</span>
+              <span id="resBreakdown" class="font-mono text-xs text-muted truncate">[19, 14]</span>
+            </div>
+          </div>
+          <div class="p-4">
+            <div class="text-[11px] text-muted">Operasi Modulo &amp; Validasi</div>
+            <div class="mt-1 flex items-baseline justify-between gap-2">
+              <span id="resSteps" class="font-mono text-xl font-semibold text-ink tabular">4 langkah</span>
+              <span id="resValid" class="rounded-md bg-sageSoft px-2 py-0.5 font-mono text-[11px] font-medium text-sage">Iter == Rek ✓</span>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- CARD 2: REAL-TIME BENCHMARK, CHART, AND TABLE -->
+      <section class="rounded-2xl border border-border bg-surface p-6 sm:p-7 space-y-6 shadow-[0_2px_12px_rgba(44,37,32,0.03)]">
+        <div class="flex flex-col justify-between gap-2 sm:flex-row sm:items-center">
+          <div>
+            <h2 class="text-sm font-semibold text-ink">2. Perbandingan Running Time (Real-Time Benchmark)</h2>
+            <p class="text-xs text-muted mt-0.5">
+              Grafik dan tabel diperbarui secara langsung (*live streaming*) saat setiap ukuran input <span class="font-mono">N</span> selesai diuji.
+            </p>
+          </div>
+          <div class="flex items-center gap-2 self-start sm:self-auto">
+            <label for="speedSelect" class="text-[11px] text-muted">Tempo:</label>
+            <select id="speedSelect" class="rounded-lg border border-border bg-bg px-2.5 py-1 text-[11px] font-medium text-ink focus:border-clay focus:outline-none">
+              <option value="95" selected>Visual Halus (Live)</option>
+              <option value="260">Demo Presentasi</option>
+              <option value="0">Instan Maksimum</option>
+            </select>
+          </div>
+        </div>
+
+        <!-- Clean Controls Grid (Mandatory Features #2 & #3) -->
+        <div class="grid grid-cols-1 gap-4 sm:grid-cols-12">
+          <!-- Pilihan Iteratif / Rekursif -->
+          <div class="sm:col-span-4">
+            <label class="block text-[11px] font-medium text-muted mb-1.5">Algoritma</label>
+            <div class="grid grid-cols-3 rounded-xl border border-border bg-subtle p-1">
+              <button type="button" data-mode="iterative" class="algo-btn rounded-lg py-1.5 text-xs font-medium text-muted transition hover:text-ink">
+                Iteratif
+              </button>
+              <button type="button" data-mode="recursive" class="algo-btn rounded-lg py-1.5 text-xs font-medium text-muted transition hover:text-ink">
+                Rekursif
+              </button>
+              <button type="button" data-mode="both" class="algo-btn rounded-lg bg-surface py-1.5 text-xs font-medium text-ink shadow-sm transition">
+                Keduanya
+              </button>
+            </div>
+          </div>
+
+          <!-- Skenario -->
+          <div class="sm:col-span-4">
+            <label for="scenarioSelect" class="block text-[11px] font-medium text-muted mb-1.5">Skenario Uji</label>
+            <select id="scenarioSelect" class="w-full rounded-xl border border-border bg-bg/60 px-3 py-2 text-xs font-medium text-ink focus:border-clay focus:bg-surface focus:outline-none">
+              <option value="dataset" selected>Dataset Aktif (Average Case)</option>
+              <option value="best">Best Case — O(1) (a mod b = 0)</option>
+              <option value="worst">Worst Case — Fibonacci O(log n)</option>
+              <option value="magnitude">Kurva Logaritmik Nilai (F₆–F₇₅)</option>
+            </select>
+          </div>
+
+          <!-- Input Size N -->
+          <div id="sizeInputWrap" class="sm:col-span-4">
+            <label for="sizesInput" class="block text-[11px] font-medium text-muted mb-1.5">Ukuran Input (N)</label>
+            <div class="flex gap-1.5">
+              <input id="sizesInput" type="text" value="1, 10, 50, 100, 500, 1000, 5000, 10000" class="w-full rounded-xl border border-border bg-bg/60 px-3 py-1.5 font-mono text-xs text-ink focus:border-clay focus:bg-surface focus:outline-none">
+              <button id="btnRunBench" type="button" class="shrink-0 rounded-xl bg-clay px-4 py-1.5 text-xs font-medium text-surface transition hover:bg-clayDark">
+                Uji
+              </button>
+            </div>
+          </div>
+        </div>
+
+        <!-- REAL-TIME PROCESSING TELEMETRY BAR -->
+        <div class="rounded-xl border border-border bg-bg/80 p-4 space-y-2.5">
+          <div class="flex flex-wrap items-center justify-between gap-2 text-xs">
+            <div class="flex items-center gap-2">
+              <span id="benchPulseDot" class="inline-block h-2.5 w-2.5 rounded-full bg-clay pulse-live"></span>
+              <span id="benchLiveStatus" class="font-medium text-ink">Mempersiapkan pengujian...</span>
+            </div>
+            <div class="flex items-center gap-3 font-mono text-[11px] text-muted tabular">
+              <span id="benchLiveOps">0 operasi dieksekusi</span>
+              <span>•</span>
+              <span id="benchLivePct" class="font-semibold text-ink">0%</span>
+            </div>
+          </div>
+
+          <div class="h-1.5 w-full overflow-hidden rounded-full bg-subtle">
+            <div id="benchProgressBar" class="h-full rounded-full bg-sage transition-all duration-200" style="width: 0%"></div>
+          </div>
+
+          <div class="flex flex-wrap items-center justify-between gap-2 font-mono text-[11px] text-muted">
+            <span id="benchLiveDetail">Menunggu antrean ukuran masukan...</span>
+            <span id="benchLiveElapsed" class="tabular">Durasi komputasi: 0.00 ms</span>
+          </div>
+        </div>
+
+        <!-- Chart (Mandatory Feature #5) -->
+        <div>
+          <div class="flex items-center justify-between mb-2.5">
+            <span class="text-xs font-medium text-muted">Grafik Running Time (ms)</span>
+            <button id="btnSavePng" type="button" class="text-xs text-muted underline hover:text-clay">
+              Unduh PNG
+            </button>
+          </div>
+          <div class="relative h-64 w-full sm:h-72 rounded-xl border border-border bg-surface p-3">
+            <canvas id="benchChart"></canvas>
+          </div>
+        </div>
+
+        <!-- Table (Mandatory Feature #4) -->
+        <div>
+          <div class="flex items-center justify-between mb-2.5">
+            <span class="text-xs font-medium text-muted">Tabel Perbandingan Running Time</span>
+            <button id="btnCopyCsv" type="button" class="text-xs text-muted underline hover:text-clay">
+              Salin CSV
+            </button>
+          </div>
+          <div class="overflow-x-auto rounded-xl border border-border">
+            <table class="min-w-full text-left text-xs">
+              <thead class="bg-subtle/75 text-[11px] font-medium text-muted border-b border-border">
+                <tr>
+                  <th id="thSize" class="px-4 py-2.5">Input (N)</th>
+                  <th class="px-4 py-2.5">Langkah</th>
+                  <th id="thIter" class="px-4 py-2.5">Iteratif (ms)</th>
+                  <th id="thRec" class="px-4 py-2.5">Rekursif (ms)</th>
+                  <th id="thDiff" class="px-4 py-2.5">Perbandingan</th>
+                </tr>
+              </thead>
+              <tbody id="tableBody" class="divide-y divide-border font-mono text-xs tabular bg-surface"></tbody>
+            </table>
+          </div>
+          <p id="summaryNote" class="mt-3 text-xs text-muted leading-relaxed"></p>
+        </div>
+
+        <!-- Collapsible Code Reference -->
+        <details class="group pt-1 text-xs border-t border-border">
+          <summary class="cursor-pointer pt-3 text-muted hover:text-ink select-none inline-flex items-center gap-1">
+            <span>Lihat kode algoritma Iteratif &amp; Rekursif</span>
+            <span class="transition group-open:rotate-180">▾</span>
+          </summary>
+          <div class="mt-3 grid grid-cols-1 gap-3 sm:grid-cols-2 font-mono text-[11px]">
+            <pre class="rounded-xl border border-border bg-bg p-3.5 overflow-x-auto text-ink"><code>// Iteratif — Time O(log(min(a,b))), Space O(1)
+function gcdIterative(a, b) {
+  while (b !== 0) {
+    const r = a % b;
+    a = b;
+    b = r;
+  }
+  return a;
+}</code></pre>
+            <pre class="rounded-xl border border-border bg-bg p-3.5 overflow-x-auto text-ink"><code>// Rekursif — Time O(log(min(a,b))), Space O(log n)
+function gcdRecursive(a, b) {
+  if (b === 0) return a;
+  return gcdRecursive(b, a % b);
+}</code></pre>
+          </div>
+        </details>
+      </section>
+
+    </main>
+
+   
+  </div>
+
+  <script>
+    // =========================================================================
+    // 1. DEFAULT DATASET (StudentsPerformance.csv Kaggle, N = 1.000)
+    // =========================================================================
+    const DEFAULT_GROUPS = {
+      'race/ethnicity': [
+        { name: 'Group A', count: 89 },
+        { name: 'Group B', count: 190 },
+        { name: 'Group C', count: 319 },
+        { name: 'Group D', count: 262 },
+        { name: 'Group E', count: 140 }
+      ],
+      'lunch': [
+        { name: 'Standard', count: 645 },
+        { name: 'Free/Reduced', count: 355 }
+      ],
+      'gender': [
+        { name: 'Female', count: 518 },
+        { name: 'Male', count: 482 }
+      ],
+      'test preparation course': [
+        { name: 'None', count: 642 },
+        { name: 'Completed', count: 358 }
+      ],
+      'parental level of education': [
+        { name: 'Some College', count: 226 },
+        { name: "Associate's", count: 222 },
+        { name: 'High School', count: 196 },
+        { name: 'Some High School', count: 179 },
+        { name: "Bachelor's", count: 118 },
+        { name: "Master's", count: 59 }
+      ]
+    };
+
+    const DEFAULT_SAMPLE_ROWS = [
+      ['female', 'group B', "bachelor's degree", 'standard', 'none', '72'],
+      ['female', 'group C', 'some college', 'standard', 'completed', '69'],
+      ['female', 'group B', "master's degree", 'standard', 'none', '90'],
+      ['male', 'group A', "associate's degree", 'free/reduced', 'none', '47'],
+      ['male', 'group C', 'some college', 'standard', 'none', '76']
+    ];
+
+    let datasetGroups = JSON.parse(JSON.stringify(DEFAULT_GROUPS));
+    let activePool = [518, 482, 89, 190, 319, 262, 140, 645, 355, 642, 358, 226, 222, 196, 179, 118, 59];
+    let selectedIndices = new Set([1, 4]); // Default: Group B (190) & Group E (140)
+    let activeClassCounts = [190, 140];
+    let algoMode = 'both';
+    let benchResults = [];
+    let chartInstance = null;
+    let currentBenchToken = 0;
+    let currentSimToken = 0;
+
+    const FIB = [0, 1];
+    for (let i = 2; i <= 76; i++) FIB[i] = FIB[i - 1] + FIB[i - 2];
+
+    const sleep = (ms) => new Promise((res) => setTimeout(res, ms));
+    const nextPaint = () => new Promise((res) => requestAnimationFrame(() => setTimeout(res, 0)));
+
+    // =========================================================================
+    // 2. EUCLIDEAN GCD (ITERATIVE & RECURSIVE)
+    // =========================================================================
+    function gcdIterative(a, b) {
+      while (b !== 0) {
+        const r = a % b;
+        a = b;
+        b = r;
+      }
+      return a;
+    }
+
+    function gcdRecursive(a, b) {
+      if (b === 0) return a;
+      return gcdRecursive(b, a % b);
+    }
+
+    function gcdArrayIter(arr) {
+      let res = arr[0];
+      for (let i = 1; i < arr.length; i++) res = gcdIterative(res, arr[i]);
+      return res;
+    }
+
+    function gcdArrayRec(arr, idx = 0) {
+      if (idx === arr.length - 1) return arr[idx];
+      return gcdRecursive(arr[idx], gcdArrayRec(arr, idx + 1));
+    }
+
+    // =========================================================================
+    // 3. FLEXIBLE CSV LOADER WITH LIVE PARSING FEEDBACK
+    // =========================================================================
+    function toast(text) {
+      const el = document.getElementById('toast');
+      document.getElementById('toastMsg').textContent = text;
+      el.classList.remove('hidden');
+      el.classList.add('flex');
+      clearTimeout(window._t);
+      window._t = setTimeout(() => {
+        el.classList.add('hidden');
+        el.classList.remove('flex');
+      }, 2600);
+    }
+
+    function splitCsvRow(line) {
+      const cols = [];
+      let cur = '';
+      let quoted = false;
+      for (let i = 0; i < line.length; i++) {
+        const ch = line[i];
+        if (ch === '"') quoted = !quoted;
+        else if ((ch === ',' || ch === ';') && !quoted) {
+          cols.push(cur.trim());
+          cur = '';
+        } else cur += ch;
+      }
+      cols.push(cur.trim());
+      return cols;
+    }
+
+    function renderPreviewTable(headers, rows) {
+      const thead = document.getElementById('previewHead');
+      const tbody = document.getElementById('previewBody');
+      thead.innerHTML = '<tr>' + headers.map((h) => `<th class="px-3 py-2 font-medium">${h}</th>`).join('') + '</tr>';
+      tbody.innerHTML = rows.slice(0, 5).map((r) =>
+        '<tr>' + r.map((c) => `<td class="px-3 py-1.5 text-ink">${c}</td>`).join('') + '</tr>'
+      ).join('');
+    }
+
+    async function processCsvText(text, sourceLabel, animate = true) {
+      const lines = text.split(/\r?\n/).filter((l) => l.trim().length > 0);
+      if (lines.length < 2) {
+        toast('File CSV kosong atau tidak valid');
+        return;
+      }
+
+      if (animate) {
+        document.getElementById('dataSourceStatus').textContent = `Memproses berkas ${sourceLabel} secara real-time...`;
+        await nextPaint();
+      }
+
+      const rawHeaders = splitCsvRow(lines[0]);
+      const lowerHeaders = rawHeaders.map((h) => h.toLowerCase());
+
+      // Case 1: Kaggle StudentsPerformance.csv (1 row = 1 student)
+      if (lowerHeaders.includes('race/ethnicity') || lowerHeaders.includes('gender')) {
+        const targetCols = ['race/ethnicity', 'lunch', 'gender', 'test preparation course', 'parental level of education'];
+        const colIdx = {};
+        targetCols.forEach((c) => { colIdx[c] = lowerHeaders.indexOf(c); });
+
+        const countsMap = {};
+        targetCols.forEach((c) => { countsMap[c] = {}; });
+
+        const sampleRows = [];
+        let validRows = 0;
+        for (let i = 1; i < lines.length; i++) {
+          const row = splitCsvRow(lines[i]);
+          if (row.length < 2) continue;
+          validRows++;
+          if (sampleRows.length < 5) sampleRows.push(row.slice(0, 6));
+
+          targetCols.forEach((c) => {
+            const idx = colIdx[c];
+            if (idx !== -1 && row[idx]) {
+              countsMap[c][row[idx]] = (countsMap[c][row[idx]] || 0) + 1;
+            }
+          });
+        }
+
+        const rebuilt = {};
+        const pool = [];
+        targetCols.forEach((c) => {
+          const entries = Object.entries(countsMap[c]).sort((a, b) => a[0].localeCompare(b[0]));
+          if (entries.length > 0) {
+            rebuilt[c] = entries.map(([name, count]) => {
+              pool.push(count);
+              return { name, count };
+            });
+          }
+        });
+
+        datasetGroups = rebuilt;
+        if (pool.length >= 2) activePool = pool;
+        const sel = document.getElementById('columnSelect');
+        const prevVal = sel.value;
+        sel.innerHTML = [
+          '<option value="race/ethnicity">Grup Kelas (Group A – E)</option>',
+          '<option value="lunch">Kategori Lunch (Standard vs Free/Reduced)</option>',
+          '<option value="gender">Gender (Female vs Male)</option>',
+          '<option value="test preparation course">Persiapan Ujian (None vs Completed)</option>',
+          '<option value="parental level of education">Pendidikan Orang Tua (6 Kelas)</option>'
+        ].join('');
+        sel.value = rebuilt[prevVal] ? prevVal : 'race/ethnicity';
+
+        document.getElementById('kaggleGroupingBox').classList.remove('hidden');
+        document.getElementById('dataSourceStatus').textContent =
+          `Sumber aktif: ${sourceLabel} (${validRows.toLocaleString('id-ID')} baris mahasiswa)`;
+        renderPreviewTable(rawHeaders.slice(0, 6), sampleRows);
+        renderChips(true, animate);
+        runBenchmark();
+        if (animate) toast(`Berhasil memproses ${validRows.toLocaleString('id-ID')} mahasiswa`);
+        return;
+      }
+
+      // Case 2: Rekap Kelas CSV ("Kelas,Jumlah")
+      const customClasses = [];
+      const previewRows = [];
+      const startIdx = rawHeaders.some((h) => isNaN(parseInt(h, 10))) ? 1 : 0;
+      const effectiveHeaders = startIdx === 1 ? rawHeaders : ['Kelas', 'Jumlah'];
+
+      for (let i = startIdx; i < lines.length; i++) {
+        const cols = splitCsvRow(lines[i]);
+        const nums = cols.map((c) => parseInt(c, 10)).filter((n) => !isNaN(n) && n >= 1);
+        if (nums.length > 0) {
+          const val = nums[nums.length - 1];
+          const label = cols.length > 1 && isNaN(parseInt(cols[0], 10)) ? cols[0] : `Kelas ${customClasses.length + 1}`;
+          customClasses.push({ name: label, count: val });
+          if (previewRows.length < 5) previewRows.push([label, val.toString()]);
+        }
+      }
+
+      if (customClasses.length >= 2) {
+        datasetGroups = { custom: customClasses };
+        activePool = customClasses.map((c) => c.count);
+        const sel = document.getElementById('columnSelect');
+        sel.innerHTML = '<option value="custom" selected>Rekap Kelas dari CSV</option>';
+        selectedIndices = new Set(customClasses.map((_, idx) => idx));
+        document.getElementById('dataSourceStatus').textContent =
+          `Sumber aktif: ${sourceLabel} (${customClasses.length} kelas)`;
+        renderPreviewTable(effectiveHeaders.slice(0, 2), previewRows);
+        renderChips(true, animate);
+        runBenchmark();
+        toast(`Berhasil memuat ${customClasses.length} kelas dari CSV`);
+      } else {
+        toast('CSV minimal harus berisi 2 kelas dengan angka positif');
+      }
+    }
+
+    // =========================================================================
+    // 4. REAL-TIME EUCLIDEAN DIVISION STEP STREAMER (CARD 1)
+    // =========================================================================
+    function renderChips(recalculate = false, animate = true) {
+      const col = document.getElementById('columnSelect').value;
+      const list = datasetGroups[col] || [];
+      const wrap = document.getElementById('chipsContainer');
+      wrap.innerHTML = '';
+
+      const cleanSet = new Set();
+      selectedIndices.forEach((i) => { if (i >= 0 && i < list.length) cleanSet.add(i); });
+      if (cleanSet.size < 2) {
+        for (let i = 0; i < Math.min(2, list.length); i++) cleanSet.add(i);
+      }
+      selectedIndices = cleanSet;
+
+      list.forEach((item, idx) => {
+        const active = selectedIndices.has(idx);
+        const btn = document.createElement('button');
+        btn.type = 'button';
+        btn.className = `rounded-lg border border-border bg-surface px-3 py-1.5 text-xs font-medium text-ink transition hover:border-clay ${
+          active ? 'chip-active' : ''
+        }`;
+        btn.innerHTML = `${item.name} <span class="font-mono opacity-80 ml-1">${item.count}</span>`;
+        btn.addEventListener('click', () => {
+          if (selectedIndices.has(idx)) {
+            if (selectedIndices.size <= 2) {
+              toast('Minimal pilih 2 kelas');
+              return;
+            }
+            selectedIndices.delete(idx);
+          } else {
+            selectedIndices.add(idx);
+          }
+          renderChips(true, true);
+        });
+        wrap.appendChild(btn);
+      });
+
+      if (recalculate) {
+        const counts = Array.from(selectedIndices).sort((a, b) => a - b).map((i) => list[i].count);
+        updateSimulationLive(counts, animate);
+      }
+    }
+
+    async function updateSimulationLive(counts, animate = true) {
+      if (!counts || counts.length < 2) return;
+      activeClassCounts = counts;
+      const token = ++currentSimToken;
+
+      const gIter = gcdArrayIter(counts);
+      const gRec = gcdArrayRec(counts);
+      const perClass = counts.map((c) => Math.floor(c / gIter));
+      const totalGroups = perClass.reduce((a, b) => a + b, 0);
+
+      let acc = counts[0];
+      const stepEvents = [];
+
+      for (let i = 1; i < counts.length; i++) {
+        let x = acc;
+        let y = counts[i];
+        if (counts.length > 2) {
+          stepEvents.push({ type: 'stage', text: `Tahap ${i}: menghitung FPB(${x.toLocaleString('id-ID')}, ${y.toLocaleString('id-ID')})` });
+        }
+        while (y !== 0) {
+          const q = Math.floor(x / y);
+          const r = x % y;
+          stepEvents.push({
+            type: 'mod',
+            a: x,
+            b: y,
+            q: q,
+            r: r,
+            done: r === 0
+          });
+          x = y;
+          y = r;
+        }
+        acc = x;
+      }
+
+      const modEventsCount = stepEvents.filter((e) => e.type === 'mod').length;
+      document.getElementById('activeInputSummary').textContent = counts.map((c) => c.toLocaleString('id-ID')).join(', ');
+
+      const simDot = document.getElementById('simDot');
+      const simLabel = document.getElementById('simStatusLabel');
+      const simBar = document.getElementById('simProgressBar');
+      const traceEl = document.getElementById('traceList');
+      traceEl.innerHTML = '';
+
+      if (animate && stepEvents.length > 0) {
+        simDot.className = 'inline-block h-2 w-2 rounded-full bg-clay pulse-live';
+        simBar.style.width = '8%';
+
+        const stepDelay = stepEvents.length > 12 ? 45 : 130;
+        let seenMod = 0;
+
+        for (let idx = 0; idx < stepEvents.length; idx++) {
+          if (token !== currentSimToken) return;
+          const ev = stepEvents[idx];
+          const row = document.createElement('div');
+          row.className = 'row-enter flex items-center justify-between gap-2 rounded-lg px-2.5 py-1 bg-surface/80 border border-border/60';
+
+          if (ev.type === 'stage') {
+            row.className = 'row-enter pt-1 text-[11px] font-sans font-medium text-muted';
+            row.textContent = ev.text;
+          } else {
+            seenMod++;
+            simLabel.textContent = `Memproses langkah modulo ${seenMod} dari ${modEventsCount}...`;
+            simBar.style.width = `${Math.round((seenMod / modEventsCount) * 100)}%`;
+
+            const left = document.createElement('span');
+            left.textContent = `${seenMod}.  ${ev.a.toLocaleString('id-ID')} = ${ev.b.toLocaleString('id-ID')} × ${ev.q.toLocaleString('id-ID')} + ${ev.r.toLocaleString('id-ID')}`;
+            const right = document.createElement('span');
+            right.className = ev.done ? 'text-sage font-semibold text-[11px]' : 'text-muted text-[11px]';
+            right.textContent = ev.done ? `sisa 0 → FPB ${ev.b.toLocaleString('id-ID')}` : `→ gcd(${ev.b.toLocaleString('id-ID')}, ${ev.r.toLocaleString('id-ID')})`;
+            row.appendChild(left);
+            row.appendChild(right);
+          }
+
+          traceEl.appendChild(row);
+          traceEl.scrollTop = traceEl.scrollHeight;
+          await sleep(stepDelay);
+        }
+      } else {
+        let seenMod = 0;
+        stepEvents.forEach((ev) => {
+          const row = document.createElement('div');
+          if (ev.type === 'stage') {
+            row.className = 'pt-1 text-[11px] font-sans font-medium text-muted';
+            row.textContent = ev.text;
+          } else {
+            seenMod++;
+            row.className = 'flex items-center justify-between gap-2 rounded-lg px-2.5 py-1 bg-surface/80 border border-border/60';
+            row.innerHTML = `<span>${seenMod}.  ${ev.a.toLocaleString('id-ID')} = ${ev.b.toLocaleString('id-ID')} × ${ev.q.toLocaleString('id-ID')} + ${ev.r.toLocaleString('id-ID')}</span>` +
+              `<span class="${ev.done ? 'text-sage font-semibold' : 'text-muted'} text-[11px]">${ev.done ? 'sisa 0 → FPB ' + ev.b.toLocaleString('id-ID') : '→ gcd(' + ev.b.toLocaleString('id-ID') + ', ' + ev.r.toLocaleString('id-ID') + ')'}</span>`;
+          }
+          traceEl.appendChild(row);
+        });
+      }
+
+      if (token !== currentSimToken) return;
+
+      simDot.className = 'inline-block h-2 w-2 rounded-full bg-sage';
+      simLabel.textContent = `Proses Euclidean Selesai (${modEventsCount} operasi modulo)`;
+      simBar.style.width = '100%';
+
+      document.getElementById('resGcd').textContent = gIter.toLocaleString('id-ID');
+      document.getElementById('resGroups').textContent = totalGroups.toLocaleString('id-ID');
+      document.getElementById('resBreakdown').textContent = `[${perClass.map((n) => n.toLocaleString('id-ID')).join(', ')}]`;
+      document.getElementById('resSteps').textContent = `${modEventsCount} langkah`;
+      document.getElementById('resValid').textContent = gIter === gRec ? 'Iter == Rek ✓' : 'Mismatch';
+    }
+
+    // =========================================================================
+    // 5. LIVE STREAMING REAL-TIME BENCHMARK ENGINE (CARD 2)
+    // =========================================================================
+    function median(arr) {
+      const s = arr.slice().sort((a, b) => a - b);
+      return s[Math.floor(s.length / 2)];
+    }
+
+    function timePairs(pairs, fn, repeats = 250) {
+      let sink = 0;
+      for (let i = 0; i < Math.min(20, pairs.length); i++) sink += fn(pairs[i][0], pairs[i][1]);
+
+      const runs = [];
+      for (let t = 0; t < 5; t++) {
+        const t0 = performance.now();
+        for (let r = 0; r < repeats; r++) {
+          for (let i = 0; i < pairs.length; i++) {
+            sink += fn(pairs[i][0], pairs[i][1]);
+          }
+        }
+        runs.push(Math.max(0.0001, performance.now() - t0));
+      }
+      if (sink === -1) console.log(sink);
+      return median(runs);
+    }
+
+    function avgStepsOf(pairs) {
+      const lim = Math.min(pairs.length, 60);
+      let s = 0;
+      for (let i = 0; i < lim; i++) {
+        let a = pairs[i][0];
+        let b = pairs[i][1];
+        while (b !== 0) {
+          const r = a % b;
+          a = b;
+          b = r;
+          s++;
+        }
+      }
+      return (s / lim).toFixed(1);
+    }
+
+    function parseSizes() {
+      const raw = document.getElementById('sizesInput').value;
+      const nums = Array.from(
+        new Set(
+          raw.split(',').map((x) => parseInt(x.trim(), 10)).filter((n) => !isNaN(n) && n >= 1 && n <= 100000)
+        )
+      ).sort((a, b) => a - b);
+      if (nums.length === 0) {
+        const def = [1, 10, 50, 100, 500, 1000, 5000, 10000];
+        document.getElementById('sizesInput').value = def.join(', ');
+        return def;
+      }
+      return nums;
+    }
+
+    function initEmptyChart(scenario) {
+      const canvas = document.getElementById('benchChart');
+      const datasets = [];
+
+      if (algoMode === 'both' || algoMode === 'iterative') {
+        datasets.push({
+          label: 'Iteratif — Space O(1) (ms)',
+          data: [],
+          borderColor: '#4F6F5E',
+          backgroundColor: '#4F6F5E',
+          borderWidth: 2.3,
+          pointRadius: 3.5,
+          tension: 0.22
+        });
+      }
+      if (algoMode === 'both' || algoMode === 'recursive') {
+        datasets.push({
+          label: 'Rekursif — Space O(log n) (ms)',
+          data: [],
+          borderColor: '#B5694D',
+          backgroundColor: '#FCF9F4',
+          borderWidth: 2.3,
+          borderDash: [5, 4],
+          pointRadius: 4,
+          pointBorderColor: '#B5694D',
+          pointBorderWidth: 2,
+          pointBackgroundColor: '#FCF9F4',
+          tension: 0.22
+        });
+      }
+
+      if (typeof Chart === 'undefined') return;
+      if (chartInstance) chartInstance.destroy();
+
+      const warmBgPlugin = {
+        id: 'warmCanvasBg',
+        beforeDraw: (ch) => {
+          const ctx = ch.canvas.getContext('2d');
+          ctx.save();
+          ctx.globalCompositeOperation = 'destination-over';
+          ctx.fillStyle = '#FCF9F4';
+          ctx.fillRect(0, 0, ch.width, ch.height);
+          ctx.restore();
+        }
+      };
+
+      chartInstance = new Chart(canvas.getContext('2d'), {
+        type: 'line',
+        data: { labels: [], datasets },
+        options: {
+          responsive: true,
+          maintainAspectRatio: false,
+          animation: { duration: 180 },
+          interaction: { mode: 'index', intersect: false },
+          plugins: {
+            legend: {
+              position: 'top',
+              align: 'end',
+              labels: {
+                boxWidth: 10,
+                usePointStyle: true,
+                color: '#2C2520',
+                font: { family: "'Inter', sans-serif", size: 11, weight: '500' }
+              }
+            },
+            tooltip: {
+              backgroundColor: '#2C2520',
+              titleColor: '#FCF9F4',
+              bodyColor: '#EFE9DE',
+              cornerRadius: 8,
+              padding: 10,
+              titleFont: { family: "'JetBrains Mono', monospace", size: 11 },
+              bodyFont: { family: "'JetBrains Mono', monospace", size: 11 }
+            }
+          },
+          scales: {
+            x: {
+              grid: { display: false },
+              ticks: { color: '#7A6F66', font: { family: "'JetBrains Mono', monospace", size: 10 } },
+              title: {
+                display: true,
+                text: scenario === 'magnitude' ? 'Indeks Fibonacci F_k (Skala Logaritmik Nilai)' : 'Ukuran Input N (Pasang Kelas)',
+                color: '#7A6F66',
+                font: { size: 11 }
+              }
+            },
+            y: {
+              beginAtZero: true,
+              grid: { color: '#EFE9DE' },
+              ticks: { color: '#7A6F66', font: { family: "'JetBrains Mono', monospace", size: 10 } }
+            }
+          }
+        },
+        plugins: [warmBgPlugin]
+      });
+    }
+
+    function pushPointToChart(row) {
+      const canvas = document.getElementById('benchChart');
+      if (typeof Chart === 'undefined' || !chartInstance) {
+        drawFallbackCanvas(canvas);
+        return;
+      }
+      chartInstance.data.labels.push(row.label);
+      let dIdx = 0;
+      if (algoMode === 'both' || algoMode === 'iterative') {
+        chartInstance.data.datasets[dIdx++].data.push(Number(row.iterMs.toFixed(4)));
+      }
+      if (algoMode === 'both' || algoMode === 'recursive') {
+        chartInstance.data.datasets[dIdx++].data.push(Number(row.recMs.toFixed(4)));
+      }
+      chartInstance.update();
+    }
+
+    function appendRowToTable(r) {
+      const tbody = document.getElementById('tableBody');
+      const tr = document.createElement('tr');
+      tr.className = 'row-enter hover:bg-subtle/45 transition-colors';
+      let html = `<td class="px-4 py-2.5 font-medium text-ink">${r.label}</td>`;
+      html += `<td class="px-4 py-2.5 text-muted">${r.steps} mod</td>`;
+      if (algoMode !== 'recursive') html += `<td class="px-4 py-2.5 text-sage font-medium">${r.iterMs.toFixed(4)}</td>`;
+      if (algoMode !== 'iterative') html += `<td class="px-4 py-2.5 text-clay font-medium">${r.recMs.toFixed(4)}</td>`;
+
+      let comp = '—';
+      if (algoMode === 'both') {
+        const ratio = (r.recMs / r.iterMs).toFixed(2);
+        comp = `Iteratif ${ratio}x lebih cepat`;
+      } else {
+        comp = algoMode === 'iterative' ? 'Ruang O(1)' : 'Ruang O(log n)';
+      }
+      html += `<td class="px-4 py-2.5 text-muted font-sans">${comp}</td>`;
+      tr.innerHTML = html;
+      tbody.appendChild(tr);
+    }
+
+    function drawFallbackCanvas(canvas) {
+      const rect = canvas.parentElement.getBoundingClientRect();
+      const w = Math.max(520, rect.width - 24);
+      const h = Math.max(230, rect.height - 24);
+      canvas.width = w;
+      canvas.height = h;
+      const c = canvas.getContext('2d');
+      c.fillStyle = '#FCF9F4';
+      c.fillRect(0, 0, w, h);
+
+      if (benchResults.length === 0) return;
+      const pad = { t: 24, r: 20, b: 28, l: 48 };
+      const pw = w - pad.l - pad.r;
+      const ph = h - pad.t - pad.b;
+      let maxY = 0;
+      benchResults.forEach((r) => {
+        if (r.iterMs && r.iterMs > maxY) maxY = r.iterMs;
+        if (r.recMs && r.recMs > maxY) maxY = r.recMs;
+      });
+      maxY = (maxY || 1) * 1.15;
+
+      c.strokeStyle = '#EFE9DE';
+      c.fillStyle = '#7A6F66';
+      c.font = '10px monospace';
+      for (let i = 0; i <= 4; i++) {
+        const y = pad.t + ph - (i / 4) * ph;
+        c.beginPath();
+        c.moveTo(pad.l, y);
+        c.lineTo(pad.l + pw, y);
+        c.stroke();
+        c.fillText(((i / 4) * maxY).toFixed(1), 4, y + 3);
+      }
+
+      const plotLine = (key, color, dashed) => {
+        c.save();
+        c.strokeStyle = color;
+        c.lineWidth = 2.2;
+        if (dashed) c.setLineDash([5, 4]);
+        c.beginPath();
+        benchResults.forEach((r, i) => {
+          const x = pad.l + (benchResults.length === 1 ? pw / 2 : (i / (benchResults.length - 1)) * pw);
+          const y = pad.t + ph - (r[key] / maxY) * ph;
+          if (i === 0) c.moveTo(x, y);
+          else c.lineTo(x, y);
+        });
+        c.stroke();
+        c.restore();
+      };
+
+      if (algoMode !== 'recursive') plotLine('iterMs', '#4F6F5E', false);
+      if (algoMode !== 'iterative') plotLine('recMs', '#B5694D', true);
+    }
+
+    async function runBenchmark() {
+      const token = ++currentBenchToken;
+      const scenario = document.getElementById('scenarioSelect').value;
+      const paceMs = parseInt(document.getElementById('speedSelect').value, 10) || 0;
+      const runIter = algoMode === 'iterative' || algoMode === 'both';
+      const runRec = algoMode === 'recursive' || algoMode === 'both';
+
+      // Reset UI headers & containers for live streaming
+      document.getElementById('thSize').textContent = scenario === 'magnitude' ? 'Indeks (min)' : 'Input (N)';
+      document.getElementById('thIter').style.display = algoMode === 'recursive' ? 'none' : '';
+      document.getElementById('thRec').style.display = algoMode === 'iterative' ? 'none' : '';
+      document.getElementById('tableBody').innerHTML = '';
+      document.getElementById('summaryNote').textContent = 'Sedang mengumpulkan sampel waktu eksekusi secara real-time...';
+
+      const pulseDot = document.getElementById('benchPulseDot');
+      const liveStatus = document.getElementById('benchLiveStatus');
+      const liveOps = document.getElementById('benchLiveOps');
+      const livePct = document.getElementById('benchLivePct');
+      const progBar = document.getElementById('benchProgressBar');
+      const liveDetail = document.getElementById('benchLiveDetail');
+      const liveElapsed = document.getElementById('benchLiveElapsed');
+
+      pulseDot.className = 'inline-block h-2.5 w-2.5 rounded-full bg-clay pulse-live';
+      progBar.className = 'h-full rounded-full bg-clay transition-all duration-200';
+      progBar.style.width = '4%';
+      livePct.textContent = '0%';
+
+      benchResults = [];
+      initEmptyChart(scenario);
+
+      // Build task queue
+      const tasks = [];
+      if (scenario === 'magnitude') {
+        const fibIdx = [6, 12, 18, 25, 32, 40, 48, 56, 65, 75];
+        fibIdx.forEach((k) => {
+          tasks.push({
+            label: `F${k}`,
+            raw: FIB[k],
+            pairs: [[FIB[k + 1], FIB[k]]],
+            repeats: 25000,
+            steps: (k - 1).toString()
+          });
+        });
+      } else {
+        const sizes = parseSizes();
+        const fibWorst = [
+          [FIB[45], FIB[44]],
+          [FIB[44], FIB[43]],
+          [FIB[43], FIB[42]]
+        ];
+        sizes.forEach((n) => {
+          const pairs = new Array(n);
+          for (let i = 0; i < n; i++) {
+            if (scenario === 'worst') {
+              pairs[i] = fibWorst[i % fibWorst.length];
+            } else if (scenario === 'best') {
+              const b = activePool[i % activePool.length];
+              pairs[i] = [b * ((i % 8) + 2), b];
+            } else {
+              const a = activePool[i % activePool.length];
+              const b = activePool[(i * 5 + 2) % activePool.length];
+              pairs[i] = [a, b];
+            }
+          }
+          tasks.push({
+            label: n.toLocaleString('id-ID'),
+            raw: n,
+            pairs: pairs,
+            repeats: 250,
+            steps: avgStepsOf(pairs)
+          });
+        });
+      }
+
+      let cumulativeCalls = 0;
+      let cumulativeComputeMs = 0;
+
+      for (let idx = 0; idx < tasks.length; idx++) {
+        if (token !== currentBenchToken) return;
+        const item = tasks[idx];
+
+        liveStatus.textContent = `Memproses titik uji ${idx + 1}/${tasks.length}: Input = ${item.label}`;
+        liveDetail.textContent = `Kalibrasi 5 percobaan × ${item.repeats.toLocaleString('id-ID')} repetisi (${item.steps} mod/pasang)...`;
+        await nextPaint();
+        if (token !== currentBenchToken) return;
+
+        const iterMs = runIter ? timePairs(item.pairs, gcdIterative, item.repeats) : null;
+        const recMs = runRec ? timePairs(item.pairs, gcdRecursive, item.repeats) : null;
+
+        const activeMethods = (runIter ? 1 : 0) + (runRec ? 1 : 0);
+        cumulativeCalls += item.pairs.length * item.repeats * 5 * activeMethods;
+        cumulativeComputeMs += (iterMs || 0) + (recMs || 0);
+
+        const row = {
+          label: item.label,
+          raw: item.raw,
+          steps: item.steps,
+          iterMs: iterMs,
+          recMs: recMs
+        };
+
+        benchResults.push(row);
+        appendRowToTable(row);
+        pushPointToChart(row);
+
+        const pct = Math.round(((idx + 1) / tasks.length) * 100);
+        progBar.style.width = `${pct}%`;
+        livePct.textContent = `${pct}%`;
+        liveOps.textContent = `${cumulativeCalls.toLocaleString('id-ID')} panggilan FPB`;
+        liveElapsed.textContent = `Total komputasi: ${cumulativeComputeMs.toFixed(2)} ms`;
+
+        if (paceMs > 0 && idx < tasks.length - 1) {
+          await sleep(paceMs);
+        }
+      }
+
+      if (token !== currentBenchToken) return;
+
+      // Mark complete in calm sage
+      pulseDot.className = 'inline-block h-2.5 w-2.5 rounded-full bg-sage';
+      progBar.className = 'h-full rounded-full bg-sage transition-all duration-300';
+      liveStatus.textContent = `Pengujian Real-Time Selesai (${tasks.length} variasi ukuran input)`;
+      liveDetail.textContent = 'Seluruh sampel median telah tervalidasi dan divisualisasikan.';
+
+      const last = benchResults[benchResults.length - 1];
+      const note = document.getElementById('summaryNote');
+      if (last && algoMode === 'both') {
+        const ratio = (last.recMs / last.iterMs).toFixed(2);
+        note.textContent = `Kesimpulan: Pada ukuran terbesar (${last.label}), pendekatan Iteratif (${last.iterMs.toFixed(3)} ms) berjalan ${ratio}x lebih cepat dibandingkan Rekursif (${last.recMs.toFixed(3)} ms) berkat penggunaan memori konstan O(1) tanpa alokasi call stack.`;
+      } else {
+        note.textContent = 'Kesimpulan: Kedua algoritma berada pada kelas waktu asimtotik O(log(min(a,b))), dengan ruang O(1) untuk Iteratif dan O(log(min(a,b))) untuk Rekursif.';
+      }
+    }
+
+    // =========================================================================
+    // 6. EVENT BINDINGS & AUTO-LOAD
+    // =========================================================================
+    document.querySelectorAll('.tab-btn').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        const tab = btn.getAttribute('data-tab');
+        document.querySelectorAll('.tab-btn').forEach((b) => {
+          b.classList.remove('bg-surface', 'text-ink', 'shadow-sm');
+          b.classList.add('text-muted');
+        });
+        btn.classList.add('bg-surface', 'text-ink', 'shadow-sm');
+        btn.classList.remove('text-muted');
+
+        document.getElementById('panelCsv').classList.toggle('hidden', tab !== 'csv');
+        document.getElementById('panelManual').classList.toggle('hidden', tab !== 'manual');
+        if (tab === 'csv') renderChips(true, true);
+      });
+    });
+
+    const csvInput = document.getElementById('csvInput');
+    csvInput.addEventListener('change', (e) => {
+      const file = e.target.files[0];
+      if (!file) return;
+      const reader = new FileReader();
+      reader.onload = (ev) => processCsvText(ev.target.result, file.name, true);
+      reader.readAsText(file);
+    });
+
+    const dropZone = document.getElementById('dropZone');
+    ['dragenter', 'dragover'].forEach((evName) => {
+      dropZone.addEventListener(evName, (e) => {
+        e.preventDefault();
+        dropZone.classList.add('drop-active');
+      });
+    });
+    ['dragleave', 'drop'].forEach((evName) => {
+      dropZone.addEventListener(evName, (e) => {
+        e.preventDefault();
+        dropZone.classList.remove('drop-active');
+      });
+    });
+    dropZone.addEventListener('drop', (e) => {
+      const file = e.dataTransfer.files[0];
+      if (!file) return;
+      const reader = new FileReader();
+      reader.onload = (ev) => processCsvText(ev.target.result, file.name, true);
+      reader.readAsText(file);
+    });
+
+    document.getElementById('columnSelect').addEventListener('change', () => {
+      selectedIndices = new Set([0, 1]);
+      renderChips(true, true);
+    });
+
+    document.getElementById('btnReplaySim').addEventListener('click', () => {
+      updateSimulationLive(activeClassCounts, true);
+    });
+
+    function runManualInput() {
+      const vals = document.getElementById('manualCountsInput').value
+        .split(',')
+        .map((s) => parseInt(s.trim(), 10))
+        .filter((n) => !isNaN(n) && n >= 1);
+      if (vals.length < 2) {
+        toast('Masukkan minimal 2 angka ukuran kelas');
+        return;
+      }
+      updateSimulationLive(vals, true);
+    }
+
+    document.getElementById('btnCalcManual').addEventListener('click', runManualInput);
+    document.querySelectorAll('.quick-val').forEach((b) => {
+      b.addEventListener('click', () => {
+        document.getElementById('manualCountsInput').value = b.getAttribute('data-vals');
+        runManualInput();
+      });
+    });
+
+    document.querySelectorAll('.algo-btn').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        algoMode = btn.getAttribute('data-mode');
+        document.querySelectorAll('.algo-btn').forEach((b) => {
+          b.classList.remove('bg-surface', 'text-ink', 'shadow-sm');
+          b.classList.add('text-muted');
+        });
+        btn.classList.add('bg-surface', 'text-ink', 'shadow-sm');
+        btn.classList.remove('text-muted');
+        runBenchmark();
+      });
+    });
+
+    document.getElementById('scenarioSelect').addEventListener('change', (e) => {
+      const isMag = e.target.value === 'magnitude';
+      document.getElementById('sizeInputWrap').classList.toggle('opacity-40', isMag);
+      document.getElementById('sizeInputWrap').classList.toggle('pointer-events-none', isMag);
+      runBenchmark();
+    });
+
+    document.getElementById('speedSelect').addEventListener('change', () => {
+      runBenchmark();
+    });
+
+    document.getElementById('btnRunBench').addEventListener('click', () => {
+      runBenchmark();
+    });
+
+    document.getElementById('btnSavePng').addEventListener('click', () => {
+      const canvas = document.getElementById('benchChart');
+      const url = chartInstance ? chartInstance.toBase64Image('image/png', 1) : canvas.toDataURL('image/png');
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = 'grafik-running-time-gcd-warm.png';
+      a.click();
+      toast('Grafik PNG diunduh');
+    });
+
+    document.getElementById('btnCopyCsv').addEventListener('click', () => {
+      const header = 'Input,Langkah_Modulo,Iteratif_ms,Rekursif_ms';
+      const lines = benchResults.map((r) => [
+        r.raw,
+        r.steps,
+        r.iterMs !== null ? r.iterMs.toFixed(4) : '',
+        r.recMs !== null ? r.recMs.toFixed(4) : ''
+      ].join(','));
+      const csv = [header, ...lines].join('\n');
+      const fallback = () => {
+        const ta = document.createElement('textarea');
+        ta.value = csv;
+        ta.style.position = 'fixed';
+        ta.style.opacity = '0';
+        document.body.appendChild(ta);
+        ta.select();
+        document.execCommand('copy');
+        document.body.removeChild(ta);
+        toast('Tabel CSV disalin');
+      };
+      if (navigator.clipboard && navigator.clipboard.writeText) {
+        navigator.clipboard.writeText(csv).then(() => toast('Tabel CSV disalin')).catch(fallback);
+      } else {
+        fallback();
+      }
+    });
+
+    window.addEventListener('DOMContentLoaded', () => {
+      renderPreviewTable(
+        ['gender', 'race/ethnicity', 'parental education', 'lunch', 'test prep', 'math'],
+        DEFAULT_SAMPLE_ROWS
+      );
+      renderChips(true, true);
+      runBenchmark();
+
+      // Auto-load ./data/StudentsPerformance.csv silently if served via HTTP server
+      fetch('./data/StudentsPerformance.csv')
+        .then((res) => (res.ok ? res.text() : Promise.reject()))
+        .then((csvText) => processCsvText(csvText, 'data/StudentsPerformance.csv', false))
+        .catch(() => {});
+    });
+  </script>
+</body>
+</html>
