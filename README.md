@@ -3,9 +3,9 @@
 Repositori ini berisi aplikasi web interaktif, dataset, dan laporan untuk **Tugas Besar Mata Kuliah Analisis Kompleksitas Algoritma** Semester Ganjil 2026/2027, Program Studi Informatika, **Telkom University Surabaya**.
 
 - **Dosen Pengampu:** Affifah Mutiara Pertiwi, S.Kom., M.Cs.
-- **Topik:** FPB / GCD (Algoritma Euclidean — Iteratif vs Rekursif)
+- **Topik:** FPB / GCD (Algoritma Euclidean - Iteratif vs Rekursif)
 - **Kelas Kompleksitas:** `O(log(min(a, b)))`
-- **Bidang & Dataset:** Pendidikan — [Students Performance in Exams (Kaggle)](https://www.kaggle.com/datasets/spscientist/students-performance-in-exams) (`1.000` baris mahasiswa)
+- **Bidang & Dataset:** Pendidikan - [Students Performance in Exams (Kaggle)](https://www.kaggle.com/datasets/spscientist/students-performance-in-exams) (`1.000` baris mahasiswa)
 - **Studi Kasus:** Menentukan ukuran kelompok belajar yang seragam terbesar (pembagi bersama terbesar / FPB) dari jumlah mahasiswa per kelas tanpa ada mahasiswa yang tersisa.
 
 
