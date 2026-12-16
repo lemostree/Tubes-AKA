@@ -1303,7 +1303,7 @@ function gcdRecursive(a, b) {
       runBenchmark();
 
       // Auto-load ./data/StudentsPerformance.csv silently if served via HTTP server
-      fetch('./data/StudentsPerformance.csv')
+      fetch('./StudentsPerformance.csv')
         .then((res) => (res.ok ? res.text() : Promise.reject()))
         .then((csvText) => processCsvText(csvText, 'data/StudentsPerformance.csv', false))
         .catch(() => {});
