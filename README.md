@@ -8,29 +8,6 @@ Repositori ini berisi aplikasi web interaktif, dataset, dan laporan untuk **Tuga
 - **Bidang & Dataset:** Pendidikan — [Students Performance in Exams (Kaggle)](https://www.kaggle.com/datasets/spscientist/students-performance-in-exams) (`1.000` baris mahasiswa)
 - **Studi Kasus:** Menentukan ukuran kelompok belajar yang seragam terbesar (pembagi bersama terbesar / FPB) dari jumlah mahasiswa per kelas tanpa ada mahasiswa yang tersisa.
 
----
-
-## Anggota Kelompok
-
-**Kelompok:** Y | **Kelas:** SS1IF-05-06
-
-| No. | Nama Anggota | NIM |
-| :-: | :--- | :---: |
-| 1 | Bhakti Mulya Mantofany | `108072530030` |
-| 2 | Dimas Rafi Afifuddin | `108072500039` |
-| 3 | Abdullah Azzam | `103072400162` |
-
----
-
-## Struktur Direktori
-
-```text
-Tubes-AKA/
-├── Tubes AKA.html                       # Aplikasi Web Interaktif (HTML5, Tailwind CSS, JavaScript ES6, Chart.js)
-├── StudentsPerformance.csv              # Dataset Students Performance in Exams (1.000 baris mahasiswa)
-├── Laporan Tugas Besar AKA_FINAL.docx   # Laporan Tugas Besar format resmi Telkom University Surabaya
-└── README.md                            # Dokumentasi repositori
-```
 
 ---
 
