@@ -1,4 +1,4 @@
-# Tugas Besar Analisis Kompleksitas Algoritma — FPB / GCD (Algoritma Euclidean)
+# Tugas Besar Analisis Kompleksitas Algoritma  FPB / GCD (Algoritma Euclidean)
 
 Repositori ini berisi aplikasi web interaktif, dataset, dan laporan untuk **Tugas Besar Mata Kuliah Analisis Kompleksitas Algoritma** Semester Ganjil 2026/2027, Program Studi Informatika, **Telkom University Surabaya**.
 
